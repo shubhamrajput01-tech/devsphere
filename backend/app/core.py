@@ -223,7 +223,9 @@ def scalar(connection: DbConnection, sql: str, params: tuple = ()) -> Any:
 
 def insert(connection: DbConnection, table: str, values: dict[str, Any]) -> str:
     columns = list(values.keys())
-    sql = f'INSERT INTO "{table}" ({", ".join(f"\"{c}\"" for c in columns)}) VALUES ({", ".join("?" for _ in columns)})'
+    quoted = ", ".join(f'"{c}"' for c in columns)
+    placeholders = ", ".join("?" for _ in columns)
+    sql = f'INSERT INTO "{table}" ({quoted}) VALUES ({placeholders})'
     connection.execute(sql, tuple(values[c] for c in columns))
     return str(values.get("id", ""))
 
@@ -231,7 +233,7 @@ def insert(connection: DbConnection, table: str, values: dict[str, Any]) -> str:
 def update(connection: DbConnection, table: str, values: dict[str, Any], where: str, params: tuple = ()) -> None:
     if not values:
         return
-    sets = ", ".join(f"\"{k}\"=?" for k in values)
+    sets = ", ".join(f'"{k}"=?' for k in values)
     connection.execute(f'UPDATE "{table}" SET {sets} WHERE {where}', tuple(values.values()) + params)
 
 
