@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
-const pythonApiUrl = process.env.PYTHON_API_URL || "http://127.0.0.1:8001";
+const rawApiUrl = process.env.PYTHON_API_URL || "http://127.0.0.1:8001";
+const pythonApiUrl = /^https?:\/\//.test(rawApiUrl) ? rawApiUrl : `http://${rawApiUrl}`;
 
 const nextConfig = {
   reactStrictMode: true,
