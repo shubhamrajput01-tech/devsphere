@@ -28,10 +28,7 @@ services:
     dockerContext: .
     envVars:
       - key: PYTHON_API_URL
-        fromService:
-          type: web
-          name: devsphere-api
-          property: hostport
+        value: https://devsphere-api.onrender.com
       - key: NEXT_PUBLIC_APP_URL
         value: https://devsphere-web.onrender.com
       - key: AUTH_SECRET
