@@ -17,4 +17,4 @@ RUN mkdir -p /app/data /app/public/uploads
 
 EXPOSE 8001
 
-CMD ["uvicorn", "app.main:app", "--app-dir", "backend", "--host", "0.0.0.0", "--port", "8001"]
+CMD ["sh", "/app/backend/entrypoint.sh"]
