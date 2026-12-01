@@ -3,14 +3,10 @@ services:
     name: devsphere-api
     runtime: docker
     region: oregon
-    plan: 0.5c-512mb
+    plan: free
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
     healthCheckPath: /api/health
-    disk:
-      name: devsphere-data
-      mountPath: /app/data
-      sizeGB: 1
     envVars:
       - key: PORT
         value: 8001
@@ -19,7 +15,7 @@ services:
       - key: AUTH_SECRET
         generateValue: true
       - key: DATABASE_URL
-        value: file:/app/data/devsphere.db
+        value: file:/tmp/devsphere.db
       - key: NEXT_PUBLIC_APP_URL
         value: https://devsphere-web.onrender.com
 
