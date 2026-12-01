@@ -1,0 +1,529 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String    @id @default(cuid())
+  email            String    @unique
+  name             String
+  passwordHash     String
+  role             String    @default("DEVELOPER")
+  avatarUrl        String?
+  emailVerified    Boolean   @default(false)
+  onboarded        Boolean   @default(false)
+  skillLevel       String?
+  interests        String?
+  goals            String?
+  preferredLanguage String?
+  careerGoal       String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  profile            Profile?
+  sessions           Session[]
+  verificationTokens VerificationToken[]
+  projects           Project[]
+  repositories       Repository[]
+  submissions        Submission[]
+  posts              Post[]
+  comments           Comment[]
+  likes              Like[]
+  saves              Save[]
+  following          Follow[]            @relation("Follower")
+  followers          Follow[]            @relation("Following")
+  sentConnections    Connection[]        @relation("Requester")
+  receivedConnections Connection[]       @relation("Receiver")
+  progress           UserProgress[]
+  roadmaps           UserRoadmap[]
+  learningGoals      LearningGoal[]
+  companies          Company[]
+  jobs               Job[]
+  applications       Application[]
+  notifications      Notification[]
+  notificationPref   NotificationPreference?
+  achievements       Achievement[]
+  mediaAssets        MediaAsset[]
+  createdProblems    CodingProblem[]     @relation("CreatedProblems")
+  commits            Commit[]
+  assignedIssues     Issue[]             @relation("Assignee")
+  issues             Issue[]
+  pullRequests       PullRequest[]
+  issueComments      IssueComment[]
+  pullComments       PRComment[]
+}
+
+model Profile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  headline    String?
+  about       String?
+  location    String?
+  website     String?
+  github      String?
+  linkedin    String?
+  skills      String?
+  languages   String?
+  education   String?
+  experience  String?
+  certificates String?
+  showcase    String?
+  isPublic    Boolean  @default(true)
+  resumeUrl   String?
+  updatedAt   DateTime @updatedAt
+}
+
+model MediaAsset {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  title     String?
+  url       String
+  mimeType  String
+  size      Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([userId, kind])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model VerificationToken {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Skill {
+  id   String @id @default(cuid())
+  name String @unique
+}
+
+model Project {
+  id          String        @id @default(cuid())
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  language    String        @default("javascript")
+  description String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  files       ProjectFile[]
+}
+
+model ProjectFile {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  path      String
+  content   String   @default("")
+  language  String   @default("javascript")
+  updatedAt DateTime @updatedAt
+
+  @@unique([projectId, path])
+}
+
+model CodingProblem {
+  id           String     @id @default(cuid())
+  slug         String     @unique
+  title        String
+  difficulty   String
+  statement    String
+  inputFormat  String?
+  outputFormat String?
+  constraints  String?
+  examples     String
+  hints        String?
+  editorial    String?
+  topics       String
+  points       Int        @default(10)
+  isDaily      Boolean    @default(false)
+  createdById  String?
+  createdBy    User?      @relation("CreatedProblems", fields: [createdById], references: [id])
+  createdAt    DateTime   @default(now())
+  testCases    TestCase[]
+  submissions  Submission[]
+  discussions  Post[]
+}
+
+model TestCase {
+  id            String       @id @default(cuid())
+  problemId     String
+  problem       CodingProblem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  input         String
+  expectedOutput String
+  isHidden      Boolean      @default(false)
+  order         Int          @default(0)
+}
+
+model Submission {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problemId String
+  problem   CodingProblem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  language  String
+  code      String
+  verdict   String
+  passed    Int          @default(0)
+  total     Int          @default(0)
+  runtimeMs Int?
+  memoryKb  Int?
+  stderr    String?
+  createdAt DateTime     @default(now())
+
+  @@index([userId, createdAt])
+  @@index([problemId, verdict])
+}
+
+model Roadmap {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  title       String
+  description String
+  pathType    String
+  color       String        @default("#5b7cfa")
+  lessons     Lesson[]
+  users       UserRoadmap[]
+}
+
+model Lesson {
+  id          String    @id @default(cuid())
+  roadmapId   String
+  roadmap     Roadmap   @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  order       Int
+  title       String
+  content     String
+  resourceUrl String?
+  type        String    @default("lesson")
+  exercises   String?
+  miniProject String?
+  progress    UserProgress[]
+}
+
+model UserRoadmap {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roadmapId    String
+  roadmap      Roadmap  @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  lastLessonId String?
+  enrolledAt   DateTime @default(now())
+
+  @@unique([userId, roadmapId])
+}
+
+model UserProgress {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId   String
+  lesson     Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  roadmapId  String
+  completedAt DateTime @default(now())
+
+  @@unique([userId, lessonId])
+}
+
+model LearningGoal {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text       String
+  targetDate DateTime?
+  completed  Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+}
+
+model Repository {
+  id            String     @id @default(cuid())
+  ownerId       String
+  owner         User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name          String
+  description   String?
+  visibility    String     @default("PRIVATE")
+  defaultBranch String     @default("main")
+  currentBranch String     @default("main")
+  githubUrl     String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  files         RepoFile[]
+  commits       Commit[]
+  branches      Branch[]
+  issues        Issue[]
+  pullRequests  PullRequest[]
+
+  @@unique([ownerId, name])
+}
+
+model RepoFile {
+  id           String     @id @default(cuid())
+  repositoryId String
+  repository   Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  path         String
+  content      String     @default("")
+  branch       String     @default("main")
+  blobHash     String?
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([repositoryId, branch, path])
+  @@index([repositoryId, branch])
+}
+
+model Commit {
+  id           String     @id @default(cuid())
+  repositoryId String
+  repository   Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  sha          String
+  message      String
+  authorId     String
+  author       User       @relation(fields: [authorId], references: [id])
+  parentSha    String?
+  snapshot     String
+  branch       String     @default("main")
+  createdAt    DateTime   @default(now())
+
+  @@unique([repositoryId, sha])
+}
+
+model Branch {
+  id           String     @id @default(cuid())
+  repositoryId String
+  repository   Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  name         String
+  headSha      String
+
+  @@unique([repositoryId, name])
+}
+
+model Issue {
+  id           String         @id @default(cuid())
+  repositoryId String
+  repository   Repository     @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  authorId     String
+  author       User           @relation(fields: [authorId], references: [id])
+  number       Int
+  title        String
+  body         String?
+  labels       String?
+  assigneeId   String?
+  assignee     User?          @relation("Assignee", fields: [assigneeId], references: [id])
+  status       String         @default("OPEN")
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  comments     IssueComment[]
+
+  @@unique([repositoryId, number])
+}
+
+model IssueComment {
+  id        String   @id @default(cuid())
+  issueId   String
+  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  body      String
+  createdAt DateTime @default(now())
+}
+
+model PullRequest {
+  id           String      @id @default(cuid())
+  repositoryId String
+  repository   Repository  @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  authorId     String
+  author       User        @relation(fields: [authorId], references: [id])
+  number       Int
+  title        String
+  body         String?
+  sourceBranch String
+  targetBranch String
+  status       String      @default("OPEN")
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  comments     PRComment[]
+
+  @@unique([repositoryId, number])
+}
+
+model PRComment {
+  id            String      @id @default(cuid())
+  pullRequestId String
+  pullRequest   PullRequest @relation(fields: [pullRequestId], references: [id], onDelete: Cascade)
+  authorId      String
+  author        User        @relation(fields: [authorId], references: [id])
+  body          String
+  createdAt     DateTime    @default(now())
+}
+
+model Post {
+  id          String    @id @default(cuid())
+  authorId    String
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body        String
+  type        String    @default("post")
+  resourceUrl String?
+  content     String?
+  problemId   String?
+  problem     CodingProblem? @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  comments    Comment[]
+  likes       Like[]
+  saves       Save[]
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  body      String
+  createdAt DateTime @default(now())
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([postId, userId])
+}
+
+model Save {
+  id        String   @id @default(cuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([postId, userId])
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  follower    User     @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  followingId String
+  following   User     @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@unique([followerId, followingId])
+}
+
+model Connection {
+  id          String   @id @default(cuid())
+  requesterId String
+  requester   User     @relation("Requester", fields: [requesterId], references: [id], onDelete: Cascade)
+  receiverId  String
+  receiver    User     @relation("Receiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  status      String   @default("PENDING")
+  createdAt   DateTime @default(now())
+
+  @@unique([requesterId, receiverId])
+}
+
+model Company {
+  id          String   @id @default(cuid())
+  ownerId     String
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  website     String?
+  verified    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  jobs        Job[]
+}
+
+model Job {
+  id           String        @id @default(cuid())
+  recruiterId  String
+  recruiter    User          @relation(fields: [recruiterId], references: [id], onDelete: Cascade)
+  companyId    String?
+  company      Company?      @relation(fields: [companyId], references: [id])
+  title        String
+  description  String
+  skills       String?
+  location     String?
+  type         String        @default("FULL_TIME")
+  experience   String?
+  salary       String?
+  verified     Boolean       @default(false)
+  externalUrl  String?
+  status       String        @default("OPEN")
+  createdAt    DateTime      @default(now())
+  applications Application[]
+}
+
+model Application {
+  id          String   @id @default(cuid())
+  jobId       String
+  job         Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  applicantId String
+  applicant   User     @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+  status      String   @default("APPLIED")
+  coverLetter String?
+  externalUrl String?
+  createdAt   DateTime @default(now())
+
+  @@unique([jobId, applicantId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String?
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+}
+
+model NotificationPreference {
+  id         String  @id @default(cuid())
+  userId     String  @unique
+  user       User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  flags      String  @default("{}")
+}
+
+model Achievement {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label     String
+  source    String
+  earnedAt  DateTime @default(now())
+}
+
+model Event {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  startsAt    DateTime
+  url         String?
+  community   String?
+}

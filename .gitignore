@@ -1,0 +1,14 @@
+node_modules
+.next
+.env
+.env.local
+*.db
+*.db-journal
+prisma/dev.db
+dist
+.DS_Store
+*.log
+backend/.venv
+**/__pycache__/
+*.pyc
+*.tsbuildinfo
